@@ -22,7 +22,7 @@ export class Chat {
   private http = inject(HttpClient);
   private cartService = inject(CartService);
   private sessionId = crypto.randomUUID();
-  private url = 'http://localhost:5678/webhook/13f75d2c-841e-4ccf-b36b-b242008f8218/chat';
+  private url = 'http://localhost:5678/webhook/904c069a-6605-42ee-8c16-aef4cf2428b5/chat';
   private productsUrl = 'https://restaurantapi.stepacademy.ge/api/products?Take=100&Page=1';
   private list = viewChild<ElementRef<HTMLElement>>('list');
   private dishes: Dish[] = [];
