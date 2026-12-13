@@ -107,6 +107,22 @@ export class AuthService {
     userName = computed(() => this.nameClaims()[0] ?? null);
     fullName = computed(() => this.nameClaims().join(' ') || null);
 
+    // NEW: reads the email from the login token
+    email = computed(() => {
+        const token = this.accessToken();
+        if (!token) return null;
+
+        try {
+            const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+            const payload = JSON.parse(atob(base64));
+            return Object.values(payload)
+                .flat()
+                .find((v): v is string => typeof v === 'string' && v.includes('@')) ?? null;
+        } catch {
+            return null;
+        }
+    });
+
     logout() {
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');

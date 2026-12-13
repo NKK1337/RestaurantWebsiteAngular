@@ -2,6 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CartService } from '../../core/services/cart-service';
 import { CartItem } from '../../shared/models/cart';
+import { HttpClient } from '@angular/common/http'; // NEW
+import { switchMap } from 'rxjs'; // NEW
+import { AuthService } from '../../core/services/auth-service'; // NEW
 
 @Component({
   imports: [RouterLink],
@@ -11,6 +14,8 @@ import { CartItem } from '../../shared/models/cart';
 })
 export class Cart {
   private cartService = inject(CartService);
+  private http = inject(HttpClient); // NEW
+  private auth = inject(AuthService); // NEW
   private toastTimer?: ReturnType<typeof setTimeout>;
 
   readonly taxRate = 0.1;
@@ -52,13 +57,33 @@ export class Cart {
 
     this.checkingOut.set(true);
 
-    this.cartService.clearCart().subscribe({
-      next: () => {
-        this.checkingOut.set(false);
-        this.showToast();
-      },
-      error: () => this.checkingOut.set(false),
-    });
+    // NEW: build one sheet row per product
+    const orderId = crypto.randomUUID().slice(0, 8);
+    const date = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Tbilisi' });
+    const order = this.items().map((item) => ({
+      date,
+      orderId,
+      email: this.auth.email() ?? 'unknown',
+      product: item.product.name,
+      quantity: item.quantity,
+      price: item.product.price,
+      lineTotal: Math.round(item.product.price * item.quantity * 100) / 100,
+    }));
+
+    // NEW: save to Google Sheets first, then clear the cart
+    this.http
+      .post('http://localhost:5678/webhook/order', order)
+      .pipe(switchMap(() => this.cartService.clearCart()))
+      .subscribe({
+        next: () => {
+          this.checkingOut.set(false);
+          this.showToast();
+        },
+        error: () => {
+          this.checkingOut.set(false);
+          alert('Something went wrong with your order.'); // NEW
+        },
+      });
   }
 
   showToast() {

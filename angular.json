@@ -24,7 +24,10 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.css"]
+            "styles": [
+              "src/styles.css",
+"node_modules/@n8n/chat/dist/style.css"
+            ]
           },
           "configurations": {
             "production": {
