@@ -10,7 +10,14 @@
 
     <div class="messages" #list>
         @for (m of messages(); track $index) {
-        <div class="bubble" [class.user]="m.from === 'user'">{{ m.text }}</div>
+        <div class="bubble" [class.user]="m.from === 'user'">
+            @if (m.image) {
+            <img [src]="m.image" alt="Your photo" />
+            }
+            @if (m.text) {
+            <span>{{ m.text }}</span>
+            }
+        </div>
         }
 
         @if (loading()) {
@@ -27,6 +34,15 @@
     </div>
 
     <form (submit)="$event.preventDefault(); submit(box)">
+        <input #file type="file" accept="image/*" (change)="onPhoto($event)" />
+        <button type="button" class="camera" [disabled]="loading()" (click)="file.click()"
+            aria-label="Search by photo" title="Find a dish by photo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2a1 1 0 0 0 .8-.4l.9-1.2A1 1 0 0 1 10.2 4h3.6a1 1 0 0 1 .8.4l.9 1.2a1 1 0 0 0 .8.4h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" />
+                <circle cx="12" cy="12.5" r="3.4" />
+            </svg>
+        </button>
         <input #box placeholder="Type your question..." autocomplete="off" />
         <button type="submit" [disabled]="loading()" aria-label="Send">➤</button>
     </form>

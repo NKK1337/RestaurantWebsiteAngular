@@ -93,6 +93,20 @@ button {
     border-radius: 16px 16px 4px 16px;
 }
 
+.bubble img {
+    display: block;
+    width: 100%;
+    max-width: 220px;
+    max-height: 220px;
+    object-fit: cover;
+    border-radius: 12px;
+}
+
+.bubble img+span {
+    display: block;
+    margin-top: 8px;
+}
+
 .typing {
     display: flex;
     gap: 4px;
@@ -135,6 +149,7 @@ button {
 
 form {
     display: flex;
+    align-items: center;
     gap: 8px;
     padding: 12px;
     border-top: 1px solid #eee;
@@ -153,12 +168,36 @@ input:focus {
     border-color: #d9480f;
 }
 
+input[type='file'] {
+    display: none;
+}
+
 form button {
+    flex-shrink: 0;
     width: 42px;
     height: 42px;
     color: #fff;
     background: #d9480f;
     border-radius: 50%;
+}
+
+form .camera {
+    display: grid;
+    place-items: center;
+    color: #d9480f;
+    background: #fff;
+    border: 1.5px solid #f4b899;
+    transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
+}
+
+form .camera:hover:not(:disabled) {
+    color: #fff;
+    background: #d9480f;
+    border-color: #d9480f;
+}
+
+form .camera:active:not(:disabled) {
+    transform: scale(0.92);
 }
 
 form button:disabled {

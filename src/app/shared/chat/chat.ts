@@ -6,6 +6,7 @@ import { CartService } from '../../core/services/cart-service';
 interface Message {
   from: 'bot' | 'user';
   text: string;
+  image?: string;
 }
 
 interface Dish {
@@ -23,9 +24,11 @@ export class Chat {
   private cartService = inject(CartService);
   private sessionId = crypto.randomUUID();
   private url = 'http://localhost:5678/webhook/904c069a-6605-42ee-8c16-aef4cf2428b5/chat';
+  private photoUrl = 'http://localhost:5678/webhook/photo-search';
   private productsUrl = 'https://restaurantapi.stepacademy.ge/api/products?Take=100&Page=1';
   private list = viewChild<ElementRef<HTMLElement>>('list');
   private dishes: Dish[] = [];
+  private photoNote = ''; // what the photo search found, passed to the chatbot with the next message
 
   isOpen = signal(false);
   loading = signal(false);
@@ -54,12 +57,16 @@ export class Chat {
     this.add('user', text);
     this.loading.set(true);
 
+    // if the customer sent a photo before, tell the chatbot what was found (only once)
+    const chatInput = this.photoNote ? `${this.photoNote}\n\nCustomer message: ${text}` : text;
+    this.photoNote = '';
+
     try {
       const { output } = await firstValueFrom(
         this.http.post<{ output: string }>(this.url, {
           action: 'sendMessage',
           sessionId: this.sessionId,
-          chatInput: text,
+          chatInput,
         }),
       );
 
@@ -72,6 +79,52 @@ export class Chat {
       }
     } catch {
       this.add('bot', 'Sorry, something went wrong. Please try again.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  // called when the customer picks a photo
+  async onPhoto(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // lets the customer choose the same photo again
+    if (!file || this.loading()) return;
+
+    if (!file.type.startsWith('image/')) {
+      this.add('bot', 'Please choose an image file.');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      this.add('bot', 'That photo is too big. Please choose one under 8 MB.');
+      return;
+    }
+
+    await this.sendPhoto(file);
+  }
+
+  private async sendPhoto(file: File) {
+    // show the photo in the chat as the customer's message
+    this.messages.update(list => [
+      ...list,
+      { from: 'user', text: '', image: URL.createObjectURL(file) },
+    ]);
+    this.loading.set(true);
+
+    try {
+      const body = new FormData();
+      body.append('photo', file); // "photo" must match the n8n Photo Webhook field name
+
+      const { answer } = await firstValueFrom(
+        this.http.post<{ answer: string }>(this.photoUrl, body),
+      );
+      const clean = answer.replace(/\*\*/g, '').trim();
+      this.add('bot', clean);
+
+      // remember the result, so the chatbot knows what "it" means in the next message
+      this.photoNote = `[PHOTO NOTE: the customer sent a food photo, and the photo search answered: "${clean}"]`;
+    } catch {
+      this.add('bot', "Sorry, I couldn't look at that photo. Please try again.");
     } finally {
       this.loading.set(false);
     }
